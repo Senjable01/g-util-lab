@@ -1,5 +1,22 @@
 let lastLinkText = '';
 
+document.addEventListener(
+  'contextmenu',
+  (event) => {
+    const link = event.composedPath().find(
+      (el) => el instanceof Element && el.closest?.('a') === el
+    );
+    lastLinkText = link ? getLinkText(link) : '';
+  },
+  true
+);
+
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.action === 'copyLinkText' && lastLinkText) {
+    copy(lastLinkText);
+  }
+});
+
 function getLinkText(link) {
   const text = (link.textContent || '').replace(/\s+/g, ' ').trim();
   if (text) {
@@ -13,34 +30,17 @@ function getLinkText(link) {
   ).trim();
 }
 
-document.addEventListener(
-  'contextmenu',
-  (event) => {
-    const link = event.composedPath().find(
-      (el) => el instanceof Element && el.closest?.('a') === el
-    );
-    lastLinkText = link ? getLinkText(link) : '';
-  },
-  true
-);
-
 async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.opacity = '0';
+    document.body.appendChild(textArea);
+    textArea.select();
     document.execCommand('copy');
-    ta.remove();
+    textArea.remove();
   }
 }
-
-chrome.runtime.onMessage.addListener((message) => {
-  if (message.action === 'copyLinkText' && lastLinkText) {
-    copy(lastLinkText);
-  }
-});
